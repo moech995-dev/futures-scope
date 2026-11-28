@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FuturesScope – Binance Futures Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f1ec;--card:#fff;--tx:#1a1d24;--mu:#6c7280;--bd:#e4e1d9;--up:#0f9d63;--dn:#d93a4a;--ne:#8a8f9c;--ac:#c98a00;--hov:#f7f5f0}
+:root[data-theme=dark]{--bg:#0d1117;--card:#161b24;--tx:#e6e9f0;--mu:#8a93a6;--bd:#242b38;--up:#2dbd85;--dn:#f0505f;--ne:#6f788b;--ac:#f0b90b;--hov:#1c2230}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:14px/1.45 "IBM Plex Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--bd)}
+.logo{font-weight:600;font-size:16px;letter-spacing:-.2px}
+.logo i{font-style:normal;color:var(--ac)}
+.live{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--mu);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dn)}
+.dot.on{background:var(--up)}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{background:var(--hov)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+main{flex:1;min-height:0;display:grid;grid-template-columns:320px 1fr}
+aside{border-right:1px solid var(--bd);background:var(--card);display:flex;flex-direction:column;min-height:0}
+.srch{padding:12px;display:flex;flex-direction:column;gap:8px}
+input{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+.tabs{display:flex;gap:4px}
+.tabs button{flex:1;padding:5px 0;font-size:12px;border-radius:6px}
+.tabs button.on{background:var(--tx);color:var(--card);border-color:var(--tx)}
+#list{flex:1;overflow-y:auto}
+.row{display:grid;grid-template-columns:1fr auto;padding:9px 14px;cursor:pointer;border-bottom:1px solid var(--bd);gap:0 8px}
+.row:hover{background:var(--hov)}
+.row.sel{background:var(--hov);box-shadow:inset 3px 0 var(--ac)}
+.row b{font-weight:600}
+.row small{color:var(--mu);font-size:11px}
+.r{text-align:right}
+.up{color:var(--up)}.dn{color:var(--dn)}.ne{color:var(--ne)}
+section{overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.top h1{font-size:22px;font-weight:600}
+.top .p{font-size:26px;font-weight:500}
+.tf{margin-left:auto;display:flex;gap:4px}
+.tf button{padding:5px 10px;font-size:12px}
+.tf button.on{background:var(--tx);color:var(--card);border-color:var(--tx)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
+.sig{display:flex;flex-direction:column;gap:10px}
+.badge{font-size:30px;font-weight:600;letter-spacing:-.5px}
+.bar{height:8px;border-radius:4px;background:var(--bd);overflow:hidden;display:flex}
+.bar span{display:block;height:100%;transition:width .4s}
+.lv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.lv div{border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+.lv small,.k{color:var(--mu);font-size:12px}
+.ind{display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;align-items:center}
+.ind div{padding:5px 0;border-bottom:1px solid var(--bd)}
+.pill{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid currentColor}
+canvas{width:100%;height:340px;display:block}
+.note{font-size:12px;color:var(--mu)}
+.empty{margin:auto;color:var(--mu);text-align:center}
+.tf{flex-wrap:wrap}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.card h3{font-size:13px;font-weight:600;margin-bottom:8px}
+.kv{display:grid;grid-template-columns:auto auto;gap:5px 12px;font-size:13px}
+.kv span:nth-child(odd){color:var(--mu)}
+.kv span:nth-child(even){text-align:right}
+.rw{display:grid;grid-template-columns:1fr 1fr;font-size:12px;padding:1px 4px;position:relative}
+.rw i{position:absolute;right:0;top:0;bottom:0;opacity:.18}
+.rw.a i{background:var(--dn)}.rw.b i{background:var(--up)}
+.rw span{position:relative}
+.rw.t{grid-template-columns:auto 1fr auto;gap:10px}
+.sp{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:8px 0 4px}
+.fu{animation:fu .5s}.fd{animation:fd .5s}
+@keyframes fu{from{background:color-mix(in srgb,var(--up) 40%,transparent)}}
+@keyframes fd{from{background:color-mix(in srgb,var(--dn) 40%,transparent)}}
+.mtf{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mtf span{border:1px solid currentColor;border-radius:8px;padding:3px 10px;font-size:12px}
+@media(max-width:860px){
+ body{height:auto;display:block}
+ main{display:block}
+ aside{border-right:0;border-bottom:1px solid var(--bd)}
+ #list{max-height:260px}
+ .grid,.g3{grid-template-columns:1fr}
+ .tf{margin-left:0;width:100%;overflow-x:auto}
+}
+</style>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0d1117"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<header>
+ <span class="logo">Futures<i>Scope</i></span>
+ <span class="live"><span class="dot" id="dot"></span><span id="st">Connecting…</span><span id="upd"></span></span>
+ <button id="theme" aria-label="Toggle light or dark mode">Dark</button>
+</header>
+<main>
+ <aside>
+  <div class="srch">
+   <input id="q" placeholder="Search all coins (e.g. SOL, DOGE)" autocomplete="off" aria-label="Search coins">
+   <div class="tabs" id="sorts"><button data-s="vol" class="on">Volume</button><button data-s="up">Gainers</button><button data-s="dn">Losers</button></div>
+  </div>
+  <div id="list"></div>
+ </aside>
+ <section id="view"><div class="empty">Loading Binance futures markets…</div></section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s), F='https://fapi.binance.com';
+let T={}, sym='BTCUSDT', tf='15m', C=[], RAW=[], sortBy='vol', ex={}, kws=null, tws=null, lastDraw=0, BOOK={b:[],a:[]}, TRD=[], MK={}, MT={}, lp=0;
+const isD=t=>t.endsWith('d'), ND=()=>isD(tf)?parseInt(tf):1, IV=()=>isD(tf)?'1d':tf;
+const mk=x=>({t:x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]});
+function agg(r,n){if(n<2)return r;const o=[];for(let e=r.length;e>0;e-=n){const g=r.slice(Math.max(0,e-n),e);o.unshift({t:g[0].t,o:g[0].o,h:Math.max(...g.map(x=>x.h)),l:Math.min(...g.map(x=>x.l)),c:g.at(-1).c,v:g.reduce((a,x)=>a+x.v,0)})}return o}
+const rebuild=()=>{C=agg(RAW,ND()).slice(-600)};
+let lastWS=0,lastTK=0,lastKT=0,pollOk=0,polling=false,wsMsgs=0,lastErr='',cyc=0;
+
+/* ---------- helpers ---------- */
+const px=p=>{p=+p;return p>=100?p.toFixed(2):p>=1?p.toFixed(4):p>=.01?p.toFixed(5):p.toFixed(8)};
+const sgn=n=>(n>0?'+':'')+n.toFixed(2);
+const vol=v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':(v/1e3).toFixed(0)+'K';
+let blockedUntil=0;
+const jget=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),4000);
+ try{const r=await fetch(u,{signal:c.signal});
+  if(r.status===429||r.status===418)blockedUntil=Date.now()+(+r.headers.get('retry-after')||30)*1000;
+  if(!r.ok)throw new Error(r.status);return await r.json()}catch(e){lastErr=e.name==='AbortError'?'request timed out':'network or HTTP error '+(e.message||'');throw e}finally{clearTimeout(t)}};
+const base=s=>s.replace(/USDT$/,'');
+
+/* ---------- theme ---------- */
+function setTheme(t){document.documentElement.dataset.theme=t;$('#theme').textContent=t==='dark'?'Light':'Dark';try{localStorage.setItem('fs-theme',t)}catch(e){}if(C.length)draw()}
+let th=null;try{th=localStorage.getItem('fs-theme')}catch(e){}
+setTheme(th||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('#theme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+
+/* ---------- indicators ---------- */
+const ema=(a,p)=>{const k=2/(p+1);let e=a[0];return a.map((v,i)=>i?(e=v*k+e*(1-k)):e)};
+function rsi(c,p=14){let g=0,l=0;for(let i=1;i<=p;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d}g/=p;l/=p;
+ for(let i=p+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(p-1)+Math.max(d,0))/p;l=(l*(p-1)+Math.max(-d,0))/p}
+ return l?100-100/(1+g/l):100}
+function atr(cs,p=14){const tr=i=>Math.max(cs[i].h-cs[i].l,Math.abs(cs[i].h-cs[i-1].c),Math.abs(cs[i].l-cs[i-1].c));
+ let t=0;for(let i=1;i<=p;i++)t+=tr(i);t/=p;for(let i=p+1;i<cs.length;i++)t=(t*(p-1)+tr(i))/p;return t}
+
+function stoch(cs,p=14){const w=cs.slice(-p),hh=Math.max(...w.map(x=>x.h)),ll=Math.min(...w.map(x=>x.l));return(cs.at(-1).c-ll)/(hh-ll||1)*100}
+function levels(cs){const v=cs.slice(-150),last=cs.at(-1).c,all=[];
+ for(let i=3;i<v.length-3;i++){const w=v.slice(i-3,i+4);if(v[i].h===Math.max(...w.map(x=>x.h)))all.push(v[i].h);if(v[i].l===Math.min(...w.map(x=>x.l)))all.push(v[i].l)}
+ return{res:all.filter(x=>x>last).sort((a,b)=>a-b).slice(0,2),sup:all.filter(x=>x<last).sort((a,b)=>b-a).slice(0,2)}}
+function analyze(cs=C,useEx=true){
+ if(cs.length<60)return null;
+ const c=cs.map(x=>x.c),last=c.at(-1),e20=ema(c,20).at(-1),e50=ema(c,50).at(-1),e200=ema(c,200).at(-1),r=rsi(c);
+ const e26=ema(c,26),m=ema(c,12).map((v,i)=>v-e26[i]),sg=ema(m,9),h=m.at(-1)-sg.at(-1),hp=m.at(-2)-sg.at(-2);
+ const w=c.slice(-20),mean=w.reduce((a,b)=>a+b)/20,sd=Math.sqrt(w.reduce((a,b)=>a+(b-mean)**2,0)/20),up=mean+2*sd,lo=mean-2*sd;
+ const a=atr(cs),st=stoch(cs),vs=cs.slice(-21,-1).reduce((q,x)=>q+x.v,0)/20,vr=vs?cs.at(-1).v/vs:1,gr=cs.at(-1).c>=cs.at(-1).o;
+ const rows=[];let score=0;const add=(n,v,s,t)=>{score+=s;rows.push({n,v,s,t})};
+ let s1=(last>e20?1:-1)+(e20>e50?1:-1);
+ add('Trend (EMA 20/50)',px(e20)+' / '+px(e50),s1,s1>0?'Bullish':s1<0?'Bearish':'Mixed');
+ add('Long-term (EMA 200)',px(e200),last>e200?1:-1,last>e200?'Above':'Below');
+ add('RSI (14)',r.toFixed(1),r<30?1.5:r>70?-1.5:(r-50)/20,r<30?'Oversold':r>70?'Overbought':r>55?'Bullish':r<45?'Bearish':'Neutral');
+ add('MACD histogram',h.toPrecision(3),(h>0?1:-1)+(h>hp?.5:-.5),h>0?(h>hp?'Bullish, rising':'Bullish, fading'):(h>hp?'Bearish, easing':'Bearish, falling'));
+ add('Bollinger (20, 2)',((last-lo)/(up-lo)*100).toFixed(0)+'% of band',last<lo?1:last>up?-1:0,last<lo?'Below band':last>up?'Above band':'Inside');
+ add('Stochastic (14)',st.toFixed(0),st<20?.5:st>80?-.5:0,st<20?'Oversold':st>80?'Overbought':'Neutral');
+ add('Volume vs 20-avg',vr.toFixed(2)+'x',vr>1.5?(gr?.5:-.5):0,vr>1.5?(gr?'Buyers active':'Sellers active'):'Normal');
+ add('Volatility (ATR)',(a/last*100).toFixed(2)+'%',0,a/last>.02?'High':'Normal');
+ if(useEx){
+  if(ex.fund!=null){const f=ex.fund*100;add('Funding rate',f.toFixed(4)+'%',f>.05?-1:f<-.05?1:0,f>.05?'Longs crowded':f<-.05?'Shorts crowded':'Balanced')}
+  if(ex.ls!=null)add('Long/short accounts',ex.ls.toFixed(2),ex.ls>2?-.5:ex.ls<.8?.5:0,ex.ls>2?'Crowd long':ex.ls<.8?'Crowd short':'Balanced');
+ }
+ const side=score>=2.5?'LONG':score<=-2.5?'SHORT':'WAIT',d=side==='SHORT'?-1:1;
+ return{rows,score,side,conf:Math.min(100,Math.abs(score)/8*100),last,a,sl:last-d*1.5*a,tp1:last+d*1.5*a,tp2:last+d*3*a,lv:levels(cs)}
+}
+function tick(p){const el=$('#h-p');if(!el)return;el.textContent=px(p);if(lp&&p!==lp){el.classList.remove('fu','fd');void el.offsetWidth;el.classList.add(p>lp?'fu':'fd')}lp=p}
+async function mtf(){const s=sym,out={};
+ await Promise.all(['15m','1h','4h','1d'].map(async i=>{try{const k=await jget(`${F}/fapi/v1/klines?symbol=${s}&interval=${i}&limit=300`);const a=analyze(k.map(mk),false);if(a)out[i]=a.side}catch(e){}}));
+ if(s===sym){MT=out;renderMtf()}}
+
+/* ---------- rendering ---------- */
+function renderList(){
+ const qv=$('#q').value.trim().toUpperCase();
+ let a=Object.values(T).filter(t=>!qv||t.s.includes(qv));
+ a.sort(sortBy==='vol'?(x,y)=>y.v-x.v:sortBy==='up'?(x,y)=>y.ch-x.ch:(x,y)=>x.ch-y.ch);
+ const n=a.length;a=a.slice(0,150);
+ $('#list').innerHTML=a.map(t=>`<div class="row${t.s===sym?' sel':''}" data-s="${t.s}"><div><b>${base(t.s)}</b> <small>USDT-M</small></div><div class="r">${px(t.p)}</div><small>Vol ${vol(t.v)}</small><div class="r ${t.ch>=0?'up':'dn'}">${sgn(t.ch)}%</div></div>`).join('')
+  +(n>150?`<div class="row note">Showing top 150 of ${n}. Keep typing to narrow down.</div>`:'')
+  +(!n?'<div class="row note">No coin matches your search.</div>':'');
+}
+$('#list').onclick=e=>{const r=e.target.closest('[data-s]');if(r){sym=r.dataset.s;load()}};
+$('#q').oninput=renderList;
+$('#sorts').onclick=e=>{const b=e.target.closest('button');if(!b)return;sortBy=b.dataset.s;
+ document.querySelectorAll('#sorts button').forEach(x=>x.classList.toggle('on',x===b));renderList()};
+
+function shell(){
+ const tfs=['1m','5m','15m','1h','4h','1d','2d','3d','4d','5d','6d'];
+ $('#view').innerHTML=`
+ <div class="top"><h1 id="h-sym"></h1><span class="p" id="h-p"></span><span id="h-ch"></span>
+  <div class="tf" id="tfs">${tfs.map(t=>`<button data-t="${t}" class="${t===tf?'on':''}">${isD(t)?t.toUpperCase():t}</button>`).join('')}</div></div>
+ <div class="card"><h3>Signal on other timeframes</h3><div class="mtf" id="mtf"></div></div>
+ <div class="grid">
+  <div class="card"><canvas id="cv"></canvas><div class="note">Candles with EMA 20 (amber) and EMA 50 (blue). Multi-day candles are built from daily data. Streaming live.</div></div>
+  <div class="card sig" id="sig"></div>
+ </div>
+ <div class="card"><h3>Indicator breakdown</h3><div class="ind" id="ind"></div></div>
+ <div class="g3">
+  <div class="card"><h3>Market stats</h3><div class="kv" id="stats"></div></div>
+  <div class="card"><h3>Order book (live)</h3><div id="book"></div></div>
+  <div class="card"><h3>Live trades</h3><div id="flow"></div><div id="trades"></div></div>
+ </div>
+ <div class="note" id="dbg"></div>
+ <div class="note">Signals are a mechanical score from common indicators. They are not financial advice and cannot predict price. Futures with leverage can liquidate your account, so size positions carefully.</div>`;
+ $('#tfs').onclick=e=>{const b=e.target.closest('button');if(b){tf=b.dataset.t;load()}};
+}
+function renderMtf(){const el=$('#mtf');if(!el)return;const ks=['15m','1h','4h','1d'],ss=ks.map(k=>MT[k]).filter(Boolean);
+ const al=ss.length&&ss.every(x=>x===ss[0])&&ss[0]!=='WAIT'?'All timeframes agree: '+ss[0]:ss.length?'Timeframes are mixed':'';
+ el.innerHTML=ks.map(k=>{const v=MT[k];return`<span class="${v==='LONG'?'up':v==='SHORT'?'dn':'ne'}">${k.toUpperCase()}: ${v||'…'}</span>`}).join('')+`<span class="k" style="border:0">${al}</span>`}
+
+function render(){
+ if(!$('#h-sym'))return;
+ const A=analyze(),t=T[sym]||{ch:0,v:0};
+ $('#h-sym').textContent=base(sym)+'/USDT';
+ tick(C.at(-1)?.c??t.p);
+ $('#h-ch').innerHTML=`<span class="${t.ch>=0?'up':'dn'}">${sgn(t.ch)}% 24h</span>`;
+ if(!A){$('#sig').innerHTML='<div class="k">Not enough candle data yet.</div>';return}
+ const cls=A.side==='LONG'?'up':A.side==='SHORT'?'dn':'ne',lab=A.side==='LONG'?'Buy / Long':A.side==='SHORT'?'Sell / Short':'Wait';
+ const pc=x=>(Math.abs(x-A.last)/A.last*100).toFixed(2)+'%';
+ $('#sig').innerHTML=`
+  <div class="k">Signal on ${isD(tf)?tf.toUpperCase():tf} chart</div>
+  <div class="badge ${cls}">${lab}</div>
+  <div><div class="bar"><span style="width:${A.conf}%;background:var(--${cls})"></span></div>
+  <div class="k" style="margin-top:4px">Strength ${A.conf.toFixed(0)}% · score ${A.score.toFixed(1)}</div></div>
+  ${A.side==='WAIT'?'<div class="note">Indicators disagree. No clear edge, so staying out is a valid trade.</div>':`
+  <div class="lv">
+   <div><small>Entry (market)</small><br><b>${px(A.last)}</b></div>
+   <div><small>Stop loss (${pc(A.sl)})</small><br><b class="dn">${px(A.sl)}</b></div>
+   <div><small>Take profit 1 (${pc(A.tp1)})</small><br><b class="up">${px(A.tp1)}</b></div>
+   <div><small>Take profit 2 (${pc(A.tp2)})</small><br><b class="up">${px(A.tp2)}</b></div>
+  </div><div class="note">Stop is 1.5x ATR from entry. Targets pay 1:1 and 1:2. ATR ${px(A.a)}.</div>`}
+  <div class="note">Resistance: ${A.lv.res.map(px).join(', ')||'none nearby'}<br>Support: ${A.lv.sup.map(px).join(', ')||'none nearby'}</div>`;
+ $('#ind').innerHTML=`<div class="k">Indicator</div><div class="k r">Value</div><div class="k r">Reading</div>`+
+  A.rows.map(r=>{const c=r.s>0?'up':r.s<0?'dn':'ne';return`<div>${r.n}</div><div class="r">${r.v}</div><div class="r"><span class="pill ${c}">${r.t}</span></div>`}).join('');
+ draw();
+}
+
+function renderLive(){
+ if(!$('#book'))return;
+ const t=T[sym]||{},last=C.at(-1)?.c,f=MK.r??ex.fund;
+ const cd=MK.T?Math.max(0,MK.T-Date.now()):0,z=n=>String(n).padStart(2,'0');
+ const rng=t.h>t.l&&last?((last-t.l)/(t.h-t.l)*100).toFixed(0)+'%':'–';
+ const kv=[['24h high',t.h?px(t.h):'–'],['24h low',t.l?px(t.l):'–'],['Position in 24h range',rng],['24h volume',t.v?vol(t.v)+' USDT':'–'],
+  ['Mark price',MK.p?px(MK.p):'–'],['Funding rate',f!=null?(f*100).toFixed(4)+'%':'–'],
+  ['Next funding in',MK.T?`${z(Math.floor(cd/36e5))}:${z(Math.floor(cd/6e4)%60)}:${z(Math.floor(cd/1e3)%60)}`:'–'],
+  ['Open interest',ex.oi&&last?vol(ex.oi*last)+' USDT':'–'],
+  ['Long accounts',ex.long!=null?(ex.long*100).toFixed(1)+'%':'–'],['Short accounts',ex.long!=null?((1-ex.long)*100).toFixed(1)+'%':'–']];
+ $('#stats').innerHTML=kv.map(x=>`<span>${x[0]}</span><span>${x[1]}</span>`).join('');
+ const bs=BOOK.b.slice(0,8),as=BOOK.a.slice(0,8).reverse(),mq=Math.max(1,...bs.concat(as).map(x=>x[0]*x[1]));
+ const row=(x,c)=>`<div class="rw ${c}"><i style="width:${x[0]*x[1]/mq*100}%"></i><span class="${c==='a'?'dn':'up'}">${px(x[0])}</span><span class="r">${vol(x[0]*x[1])}</span></div>`;
+ const bv=BOOK.b.reduce((q,x)=>q+x[0]*x[1],0),av=BOOK.a.reduce((q,x)=>q+x[0]*x[1],0),bp=bv/(bv+av||1)*100;
+ $('#book').innerHTML=as.map(x=>row(x,'a')).join('')+`<div class="sp"><span style="width:${bp}%;background:var(--up)"></span><span style="flex:1;background:var(--dn)"></span></div><div class="note" style="margin-bottom:6px">Bids ${bp.toFixed(0)}% vs asks ${(100-bp).toFixed(0)}% (top 10 levels)</div>`+bs.map(x=>row(x,'b')).join('');
+ const tt=TRD.reduce((q,x)=>q+x.p*x.q,0),tb=TRD.reduce((q,x)=>q+(x.buy?x.p*x.q:0),0),bp2=tt?tb/tt*100:50;
+ $('#flow').innerHTML=`<div class="sp" style="margin-top:0"><span style="width:${bp2}%;background:var(--up)"></span><span style="flex:1;background:var(--dn)"></span></div><div class="note" style="margin-bottom:6px">Market buys ${bp2.toFixed(0)}% vs sells ${(100-bp2).toFixed(0)}% (last ${TRD.length} trades)</div>`;
+ $('#trades').innerHTML=TRD.slice(0,12).map(x=>`<div class="rw t"><span class="k">${new Date(x.t).toLocaleTimeString([],{hour12:false})}</span><span class="${x.buy?'up':'dn'}">${px(x.p)}</span><span class="r">${vol(x.p*x.q)}</span></div>`).join('')||'<div class="note">Waiting for trades…</div>';
+}
+
+function draw(){
+ const cv=$('#cv');if(!cv||!C.length)return;
+ const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+ cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+ const cs=getComputedStyle(document.documentElement),up=cs.getPropertyValue('--up'),dn=cs.getPropertyValue('--dn'),bd=cs.getPropertyValue('--bd'),mu=cs.getPropertyValue('--mu'),ac=cs.getPropertyValue('--ac');
+ const n=Math.min(90,C.length),v=C.slice(-n),c=C.map(x=>x.c),e20=ema(c,20).slice(-n),e50=ema(c,50).slice(-n);
+ const hi=Math.max(...v.map(x=>x.h)),lo=Math.min(...v.map(x=>x.l)),pad=(hi-lo)*.06,mx=hi+pad,mn=lo-pad,pw=58;
+ const Y=p=>8+(mx-p)/(mx-mn)*(H-16),cw=(W-pw)/n;
+ g.font='11px sans-serif';g.fillStyle=mu;g.strokeStyle=bd;g.lineWidth=1;
+ for(let i=0;i<=4;i++){const p=mn+(mx-mn)*i/4,y=Y(p);g.beginPath();g.moveTo(0,y);g.lineTo(W-pw,y);g.stroke();g.fillText(px(p),W-pw+6,y+4)}
+ v.forEach((x,i)=>{const cx=i*cw+cw/2,col=x.c>=x.o?up:dn;g.strokeStyle=g.fillStyle=col;
+  g.beginPath();g.moveTo(cx,Y(x.h));g.lineTo(cx,Y(x.l));g.stroke();
+  const t=Y(Math.max(x.o,x.c)),b=Y(Math.min(x.o,x.c));g.fillRect(cx-cw*.35,t,cw*.7,Math.max(1,b-t))});
+ const line=(a,col)=>{g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();a.forEach((p,i)=>{const x=i*cw+cw/2;i?g.lineTo(x,Y(p)):g.moveTo(x,Y(p))});g.stroke()};
+ line(e20,ac);line(e50,'#4c8dff');
+ const lp=C.at(-1).c,y=Y(lp);g.setLineDash([4,3]);g.strokeStyle=mu;g.beginPath();g.moveTo(0,y);g.lineTo(W-pw,y);g.stroke();g.setLineDash([]);
+ g.fillStyle=C.at(-1).c>=C.at(-1).o?up:dn;g.fillRect(W-pw,y-9,pw,18);g.fillStyle='#fff';g.fillText(px(lp),W-pw+4,y+4);
+}
+addEventListener('resize',()=>draw());
+
+/* ---------- data + streams ---------- */
+const status=(on,t)=>{$('#dot').classList.toggle('on',on);$('#st').textContent=t};
+
+async function loadTickers(){
+ const a=await jget(F+'/fapi/v1/ticker/24hr');
+ a.filter(x=>x.symbol.endsWith('USDT')&&!x.symbol.includes('_')).forEach(x=>{T[x.symbol]={s:x.symbol,p:+x.lastPrice,ch:+x.priceChangePercent,v:+x.quoteVolume,h:+x.highPrice,l:+x.lowPrice,o:+x.openPrice}});
+}
+function tickerWS(){
+ tws=new WebSocket('wss://fstream.binance.com/ws/!miniTicker@arr');
+ tws.onopen=()=>status(true,'Live');
+ tws.onmessage=e=>(lastTK=Date.now(),JSON.parse(e.data)).forEach(x=>{const t=T[x.s];if(t){t.p=+x.c;t.ch=(x.c-x.o)/x.o*100;t.v=+x.q;t.h=+x.h;t.l=+x.l;t.o=+x.o}});
+ tws.onclose=()=>{status(false,'Reconnecting…');setTimeout(tickerWS,3000)};
+}
+async function extras(s){
+ const [a,b,c]=await Promise.allSettled([
+  jget(`${F}/fapi/v1/premiumIndex?symbol=${s}`),
+  jget(`${F}/futures/data/globalLongShortAccountRatio?symbol=${s}&period=${isD(tf)?'1d':tf==='4h'?'4h':'1h'}&limit=1`),
+  jget(`${F}/fapi/v1/openInterest?symbol=${s}`)]);
+ if(s!==sym)return;
+ if(a.value)ex.fund=+a.value.lastFundingRate;
+ if(b.value?.[0]){ex.ls=+b.value[0].longShortRatio;ex.long=+b.value[0].longAccount}
+ if(c.value)ex.oi=+c.value.openInterest;
+}
+async function load(){
+ const s=sym,i=tf;ex={};TRD=[];BOOK={b:[],a:[]};MK={};MT={};lp=0;lastWS=0;lastKT=0;
+ if(kws){kws.onclose=null;kws.close();kws=null}
+ if(!$('#h-sym'))shell();
+ document.querySelectorAll('#tfs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tf));
+ renderList();renderMtf();
+ try{
+  const k=await jget(`${F}/fapi/v1/klines?symbol=${s}&interval=${IV()}&limit=${isD(i)?1500:500}`);
+  if(s!==sym||i!==tf)return;
+  RAW=k.map(mk);rebuild();render();
+  extras(s).then(render);mtf();
+ }catch(e){$('#sig').innerHTML='<div class="dn">Could not load data from Binance. Check your connection (Binance may need a VPN in some regions) and try again.</div>';return}
+ openWS(s,i);
+}
+let dirty=false;
+function openWS(s,i){
+ if(s!==sym||i!==tf)return;
+ const q=s.toLowerCase();let w;
+ try{w=new WebSocket(`wss://fstream.binance.com/stream?streams=${q}@kline_${IV()}/${q}@aggTrade/${q}@depth10@500ms/${q}@markPrice@1s`)}catch(e){lastErr='stream blocked';setTimeout(()=>openWS(s,i),5000);return}
+ kws=w;
+ w.onmessage=e=>{lastWS=Date.now();wsMsgs++;const d=JSON.parse(e.data).data;if(!d)return;
+  if(d.e==='kline'){lastKT=lastWS;const k=d.k,x={t:k.t,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v},z=RAW.at(-1);
+   z&&z.t===x.t?RAW[RAW.length-1]=x:RAW.push(x);if(RAW.length>1600)RAW.shift()}
+  else if(d.e==='aggTrade'){lastKT=lastWS;const p=+d.p;TRD.unshift({p,q:+d.q,buy:!d.m,t:d.T});if(TRD.length>200)TRD.pop();
+   const z=RAW.at(-1);if(z){z.c=p;if(p>z.h)z.h=p;if(p<z.l)z.l=p}}
+  else if(d.e==='depthUpdate'){BOOK={b:d.b.map(x=>[+x[0],+x[1]]),a:d.a.map(x=>[+x[0],+x[1]])}}
+  else if(d.e==='markPriceUpdate'){MK={p:+d.p,r:+d.r,T:d.T};ex.fund=+d.r}
+  dirty=true};
+ w.onerror=()=>{lastErr='stream connection failed'};
+ w.onclose=()=>{if(kws===w)setTimeout(()=>openWS(s,i),3000)};
+}
+/* Backup: when no candle or trade has arrived from the stream for 1.5s, fetch fresh data every second */
+async function poll(s){
+ const i=tf,n=ND(),full=(cyc++%2===0),nul=Promise.resolve(null);
+ const R=await Promise.allSettled([
+  jget(`${F}/fapi/v1/klines?symbol=${s}&interval=${IV()}&limit=${isD(i)?n+2:3}`),
+  jget(`${F}/fapi/v1/depth?symbol=${s}&limit=10`),
+  full?jget(`${F}/fapi/v1/trades?symbol=${s}&limit=40`):nul,
+  full?jget(`${F}/fapi/v1/premiumIndex?symbol=${s}`):nul]);
+ if(s!==sym||i!==tf)return;
+ const [k,db,tr,pi]=R.map(r=>r.status==='fulfilled'?r.value:null);
+ if(k){for(const x of k.map(mk)){let j=RAW.length-1;while(j>=0&&RAW[j].t>x.t)j--;if(j>=0&&RAW[j].t===x.t)RAW[j]=x;else RAW.splice(j+1,0,x)}pollOk=Date.now()}
+ if(db)BOOK={b:db.bids.map(x=>[+x[0],+x[1]]),a:db.asks.map(x=>[+x[0],+x[1]])};
+ if(tr)TRD=tr.reverse().map(x=>({p:+x.price,q:+x.qty,buy:!x.isBuyerMaker,t:x.time}));
+ if(pi){MK={p:+pi.markPrice,r:+pi.lastFundingRate,T:pi.nextFundingTime};ex.fund=MK.r}
+ dirty=true;
+}
+async function oi(s){try{const r=await jget(`${F}/fapi/v1/openInterest?symbol=${s}`);if(s===sym)ex.oi=+r.openInterest}catch(e){}}
+async function pollPrices(){try{const a=await jget(F+'/fapi/v1/ticker/price');a.forEach(x=>{const t=T[x.symbol];if(t){t.p=+x.price;if(t.o)t.ch=(t.p-t.o)/t.o*100}})}catch(e){}}
+
+/* Fast loop: redraw chart, price, order book and trades 5 times a second whenever new data arrived */
+setInterval(()=>{if(!dirty||!$('#h-sym'))return;dirty=false;try{rebuild();const l=C.at(-1);if(l)tick(l.c);draw();renderLive()}catch(e){}},200);
+
+let busy=false;
+setInterval(async()=>{
+ if(!sym||busy||Date.now()<blockedUntil||Date.now()-lastKT<1500)return;
+ busy=true;try{await poll(sym)}catch(e){}busy=false},1000);
+
+/* Slow loop: full analysis and signal every second, plus watchdog and status */
+let n5=0;
+setInterval(()=>{if(!sym||!$('#h-sym'))return;n5++;
+ const now=Date.now(),ok=now>=blockedUntil;
+ if(n5%2===0&&ok)oi(sym);
+ if(n5%10===0&&ok)mtf();
+ if(n5%30===0&&ok)extras(sym).catch(()=>{});
+ if(now-lastTK>3000&&ok){if(n5%2===0)pollPrices();if(n5%30===0)loadTickers().catch(()=>{})}
+ const wsOn=now-lastKT<2500,fresh=now-pollOk<3500;
+ if(kws&&kws.readyState===1&&lastWS&&now-lastWS>8000){try{kws.close()}catch(e){}}
+ try{render();renderList();renderLive()}catch(e){}
+ status(wsOn||fresh,wsOn?'Live · streaming':fresh?'Live · updates every second':ok?'No data, retrying…':'Binance rate limit, retrying…');
+ $('#upd').textContent='· updated '+new Date().toLocaleTimeString([],{hour12:false});
+ const d=$('#dbg');if(d)d.textContent=`Data check: stream ${wsOn?'on':'off'} (${wsMsgs} messages) · backup fetch ${pollOk?((now-pollOk)/1000).toFixed(1)+'s ago':'not needed yet'} · last problem: ${lastErr||'none'}`},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastWS=0;lastKT=0;if(kws){try{kws.close()}catch(e){}}dirty=true}});
+
+(async()=>{
+ try{await loadTickers();tickerWS();renderList();shell();load()}
+ catch(e){$('#view').innerHTML='<div class="empty"><b class="dn">Could not reach Binance Futures.</b><br>Check your internet connection. If Binance is blocked on your network, try a VPN and reload.</div>';status(false,'Offline')}
+})();
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
